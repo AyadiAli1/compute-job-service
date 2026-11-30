@@ -2,9 +2,10 @@
 BINARY  := bin/server
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
+PKGS    := $(shell go list ./... | grep -v /gen/)
 
 .DEFAULT_GOAL := help
-.PHONY: help fmt lint test build run clean
+.PHONY: help proto fmt lint test build run clean
 
 
 proto: ## Formatiert, lintet und generiert Code aus den .proto-Dateien
@@ -21,8 +22,8 @@ fmt: ## Formatiert den Go-Code
 lint: ## Führt alle Linter aus
 	golangci-lint run ./...
 
-test: ## Go-Tests mit Race-Detector und Coverage
-	go test -race -cover ./...
+test: ## Go-Tests mit Race-Detector und Coverage (ohne generierten Code)
+	go test -race -cover $(PKGS)
 
 build: ## Baut das Server-Binary nach bin/
 	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/server
